@@ -3,7 +3,8 @@ import re
 import sys
 import os
 
-RM_PATTERN = re.compile(r"RM(\d+\.\d+)")
+# OCR sometimes reads the digit 0 as the letter O (e.g. "RMO0.88"), so accept O/o and normalise
+RM_PATTERN = re.compile(r"RM([\dOo]+\.[\dOo]+)")
 
 
 def get_tessdata():
@@ -35,7 +36,8 @@ def extract_amounts(pdf_path):
             if "Success" not in block:
                 continue
             success_count = block.count("Success")
-            non_zero = [float(v) for v in RM_PATTERN.findall(block) if float(v) > 0]
+            values = [float(re.sub(r"[Oo]", "0", v)) for v in RM_PATTERN.findall(block)]
+            non_zero = [v for v in values if v > 0]
             # Take one amount per Success (handles both per-row and columnar PDF layouts)
             amounts.extend(non_zero[:success_count])
     doc.close()
